@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17152f">
+<title>Meteoroloji Merkezi | Hava Durumu</title>
+<style>
+:root{--bg:#17162f;--panel:#211f40;--panel2:#29264c;--muted:#aaa8c7;--white:#f7f6ff;--purple:#8e75ff;--cyan:#74d7e8;--line:#39365d}
+*{box-sizing:border-box}body{margin:0;background:#111027;color:var(--white);font:14px Inter,system-ui,Arial,sans-serif;overflow-x:hidden}
+/* Seçilen il/ilçenin anlık hava durumuna göre hareketli arka plan */
+.weather-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(145deg,#111027,#1c1940 55%,#111027);transition:background 1s ease}
+.weather-bg::before,.weather-bg::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s ease}
+.weather-bg.sunny{background:linear-gradient(145deg,#263b65,#846c49 55%,#252447)}
+.weather-bg.sunny::before{opacity:1;background:radial-gradient(circle at 78% 18%,#ffe58a66 0, #ffc95b24 12%,transparent 34%);animation:sunPulse 5s ease-in-out infinite}
+.weather-bg.cloudy{background:linear-gradient(145deg,#202c48,#343653 55%,#171a30)}
+.weather-bg.rain{background:linear-gradient(145deg,#17283c,#29364b 55%,#111b2c)}
+.weather-bg.snow{background:linear-gradient(145deg,#34485d,#52677b 55%,#202e45)}
+.weather-bg.storm{background:linear-gradient(145deg,#151827,#29243d 55%,#11121f)}
+.weather-bg.fog{background:linear-gradient(145deg,#39404b,#60636a 55%,#252b35)}
+.weather-particles{position:absolute;inset:0;overflow:hidden}
+.weather-particle{position:absolute;top:-12vh;left:var(--x);font-size:var(--size);opacity:var(--opacity);animation:weatherFall var(--duration) linear var(--delay) infinite;filter:drop-shadow(0 2px 4px #0004)}
+.weather-bg.rain .weather-particle{width:2px;height:22px;background:#a9d9ff;transform:rotate(15deg);border-radius:4px;font-size:0;opacity:.55}
+.weather-bg.snow .weather-particle{color:#fff;text-shadow:0 0 8px #fff}
+.weather-bg.sunny .weather-particle{color:#ffe8a3;text-shadow:0 0 12px #ffd66e}
+.weather-bg.cloudy .weather-particle,.weather-bg.fog .weather-particle{color:#d7e0ed;text-shadow:0 0 12px #d7e0ed}
+.weather-bg.storm .weather-particle{background:#c8d8ff;width:2px;height:25px;font-size:0;transform:rotate(18deg)}
+@keyframes weatherFall{0%{transform:translate3d(0,-5vh,0) rotate(0deg)}100%{transform:translate3d(-8vw,115vh,0) rotate(180deg)}}
+@keyframes sunPulse{0%,100%{opacity:.65}50%{opacity:1}}
+.sidebar,.card{background-color:rgba(27,25,56,.88);backdrop-filter:blur(7px)}
+.app{position:relative;z-index:1;max-width:1440px;margin:auto;min-height:100vh;padding:18px;display:grid;grid-template-columns:210px 1fr;gap:18px}.sidebar{background:#1b1938;border:1px solid #29264b;border-radius:18px;padding:22px 14px;display:flex;flex-direction:column;min-height:calc(100vh - 36px)}.logo{font-size:11px;letter-spacing:1.2px;font-weight:800;color:#fff;margin:2px 8px 28px}.logo span{display:block;font-size:9px;color:#aaa8c7;letter-spacing:2px;margin-top:5px}.nav{display:grid;gap:7px}.nav a{color:#c8c5e1;text-decoration:none;padding:12px 11px;border-radius:9px;font-size:12px;display:flex;gap:10px;align-items:center}.nav a.active,.nav a:hover{background:#51458e;color:#fff}.nav i{font-style:normal;width:17px;text-align:center}.sidefoot{margin-top:auto;color:#8f8cac;font-size:10px;line-height:1.6;padding:10px}
+main{min-width:0}.topbar{height:auto;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 3px 15px}.location-pickers{display:flex;gap:7px}.location-pickers select{background:#242143;border:1px solid #3c3961;border-radius:18px;color:#f7f6ff;padding:9px 11px;font-size:11px;max-width:145px;outline:none}.location{font-size:16px;font-weight:650;white-space:nowrap}.search{display:flex;max-width:390px;flex:1;background:#242143;border:1px solid #3c3961;border-radius:22px;padding:9px 15px;color:#aaa8c7}.search input{background:none;border:0;outline:0;color:white;width:100%;font-size:12px}.topright{display:flex;gap:12px;align-items:center;color:#c9c6df;font-size:11px}.round{width:30px;height:30px;border-radius:50%;background:#55478e;display:grid;place-items:center}.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:16px}.card{background:var(--panel);border:1px solid #302d52;border-radius:15px;padding:18px;min-width:0}.current{min-height:260px;position:relative;overflow:hidden}.currenthead{display:flex;justify-content:space-between;color:#c3c0db;font-size:12px}.now{display:flex;align-items:center;gap:22px;margin:18px 0 5px}.weathericon{font-size:60px;filter:drop-shadow(0 5px 12px #0005)}.temperature{font-size:50px;font-weight:750;letter-spacing:-2px}.condition{color:#d1cfe3;margin-top:2px}.cityline{color:var(--muted);font-size:12px;margin-top:5px}.mini-stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:17px;color:#c6c3dd;font-size:11px}.mini-stats span{white-space:nowrap}.location-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:20px}.metric-card{background:#29264c;border:1px solid #39365d;border-radius:10px;padding:10px 12px;min-width:0}.metric-label{font-size:10px;color:#aaa8c7;white-space:nowrap}.metric-value{font-size:19px;font-weight:750;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.metric-note{font-size:9px;color:#aaa8c7;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hourly{margin-top:15px}.cardtitle{font-size:13px;font-weight:700;margin:0 0 14px}.hours{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.hour{background:#29264c;border-radius:11px;text-align:center;padding:12px 5px;color:#c7c4dd;font-size:10px}.hour b{display:block;color:white;font-size:14px;margin-top:7px}.hour .ico{font-size:23px;margin:7px}.week{height:100%;}.weekhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.weekhead .cardtitle{margin:0}.weekrow{display:grid;grid-template-columns:1fr 50px 62px 32px;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid #383556;font-size:11px}.weekrow:last-child{border:0}.weekrow .dayname{color:#e9e7f6}.weekrow small{display:block;color:#9290b1;margin-top:4px;font-size:9px}.weekrow .ico{font-size:21px;text-align:center}.weekrow .temps{font-weight:650;text-align:right}.weekrow .rain{color:#a9a5c6;text-align:right;font-size:10px}.lower{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:15px}.statcard{min-height:112px}.stathead{color:#c9c6df;font-size:11px}.statvalue{font-size:24px;font-weight:700;margin-top:14px}.statdesc{font-size:10px;color:#9996b8;margin-top:5px}.bar{height:5px;border-radius:9px;background:#403b68;margin-top:13px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,#7661dc,#a18cff);border-radius:9px}.notice{margin-top:15px;border:1px solid #5a4c84;background:#292345;border-radius:12px;padding:12px 15px;color:#d8d2f5;font-size:10px;line-height:1.55}.footer{text-align:center;color:#777594;font-size:10px;padding:20px 0 8px}
+@media(max-width:900px){.app{grid-template-columns:1fr;padding:12px}.sidebar{min-height:auto;padding:12px 14px}.logo{margin:0 4px 10px}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:9px}.sidefoot{display:none}.grid{grid-template-columns:1fr}.topbar{flex-wrap:wrap;height:auto}.search{order:3;max-width:none;flex-basis:100%}.lower{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.location-pickers{width:100%}.location-pickers select{flex:1;max-width:none}.topright{gap:6px}.topright .optional{display:none}.current{min-height:0}.location-metrics{gap:6px;margin-top:16px}.metric-card{padding:9px 7px}.metric-label{font-size:9px}.metric-value{font-size:16px}.metric-note{font-size:8px}.now{gap:10px}.temperature{font-size:43px}.weathericon{font-size:48px}.mini-stats{gap:9px;font-size:10px}.hours{grid-template-columns:repeat(4,1fr);gap:5px}.hour{padding:10px 2px}.lower{grid-template-columns:1fr 1fr}.lower .statcard:last-child{grid-column:span 2}.weekrow{grid-template-columns:1fr 40px 54px 28px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="weather-bg cloudy" id="weatherBg" aria-hidden="true"><div class="weather-particles" id="weatherParticles"></div></div>
+<div class="app">
+<aside class="sidebar">
+ <div class="logo">METEOROLOJİ MERKEZİ<span>HAVA DURUMU PLATFORMU</span></div>
+ <nav class="nav">
+  <a class="active" href="#genel"><i>▦</i> Genel Bakış</a><a href="#harita"><i>⌖</i> Hava Haritası</a><a href="#grafik"><i>▥</i> Grafikler</a><a href="#hafta"><i>♡</i> 7 Günlük Tahmin</a><a href="#uyarilar"><i>⚑</i> Uyarılar</a><a href="#hakkinda"><i>ⓘ</i> Hakkında</a>
+ </nav>
+ <div class="sidefoot">Meteorolojik verilerle<br>güncel ve anlaşılır tahminler.</div>
+</aside>
+<main id="genel">
+ <header class="topbar">
+  <div class="location" id="location">⌖ İstanbul, Türkiye</div>
+  <div class="search"><span>⌕</span><input id="search" placeholder="Şehir ara (örn. Ankara)"></div>
+  <div class="location-pickers">
+   <select id="province" aria-label="İl seç"></select>
+   <select id="district" aria-label="İlçe seç"><option value="">İlçe seç (isteğe bağlı)</option></select>
+  </div>
+  <div class="topright"><span class="optional">Günlük</span><span class="optional">Haftalık</span><span class="round">☼</span><span class="round">♧</span></div>
+ </header>
+ <div class="grid">
+  <section>
+   <div class="card current">
+    <div class="currenthead"><span>ŞU ANKİ HAVA DURUMU</span><span id="updated">Güncelleniyor</span></div>
+    <div class="now"><div class="weathericon" id="icon">🌤️</div><div><div class="temperature" id="temp">--°C</div><div class="condition" id="condition">Veriler yükleniyor</div><div class="cityline" id="cityline">İstanbul, Türkiye</div></div></div>
+    <div class="mini-stats"><span>🌡 Hissedilen: <b id="feels">--°</b></span><span>💧 Nem: <b id="humidity">--%</b></span><span>💨 Rüzgâr: <b id="wind">-- km/sa</b></span></div>
+    <div class="location-metrics" aria-label="Konumun atmosferik bilgileri">
+     <div class="metric-card"><div class="metric-label">◉ Basınç</div><div class="metric-value" id="pressure">-- hPa</div><div class="metric-note">Deniz seviyesine indirgenmiş</div></div>
+     <div class="metric-card"><div class="metric-label">◈ Hava kalitesi</div><div class="metric-value" id="airquality">--</div><div class="metric-note" id="airnote">Avrupa AQI</div></div>
+    </div>
+   </div>
+   <div class="card hourly"><div class="cardtitle">Saatlik tahmin</div><div class="hours" id="hours"><div class="hour">Yükleniyor…</div></div></div>
+  </section>
+  <section class="card week" id="hafta">
+   <div class="weekhead"><div class="cardtitle">Bu hafta</div><span style="color:#aaa8c7;font-size:11px">7 günlük tahmin</span></div>
+   <div id="week"><div class="weekrow">Tahmin yükleniyor…</div></div>
+  </section>
+ </div>
+ <div class="lower" id="grafik">
+  <div class="card statcard"><div class="stathead">☂ Yağış ihtimali</div><div class="statvalue" id="rain">--%</div><div class="statdesc">Bugün beklenen en yüksek olasılık</div><div class="bar"><span id="rainbar" style="width:0%"></span></div></div>
+  <div class="card statcard"><div class="stathead">🌬 Rüzgâr durumu</div><div class="statvalue" id="winddir">--</div><div class="statdesc">Rüzgâr yönü</div><div class="bar"><span style="width:42%"></span></div></div>
+  <div class="card statcard"><div class="stathead">🌡 Günün sıcaklık aralığı</div><div class="statvalue" id="range">--° / --°</div><div class="statdesc">En yüksek / en düşük</div><div class="bar"><span style="width:68%"></span></div></div>
+ </div>
+ <div class="footer" id="hakkinda">METEOROLOJİ MERKEZİ · Türkiye hava durumu ve tahmin platformu</div>
+</main>
+</div>
+<script>
+let cities={};
+let districtCoords={};
+const DATA_URL="https://cdn.jsdelivr.net/gh/BuNickTamYirmiHarfli/turkey-cities-districts-json@main/cities.json";
+let selected="İstanbul";
+let selectedDistrict="";
+function setWeatherBackground(code){
+ const bg=document.getElementById("weatherBg"), particles=document.getElementById("weatherParticles");
+ let type="cloudy", glyph="☁";
+ if(code===0){type="sunny";glyph="✦"}
+ else if([1,2].includes(code)){type="sunny";glyph="☀"}
+ else if(code===3){type="cloudy";glyph="☁"}
+ else if([45,48].includes(code)){type="fog";glyph="〰"}
+ else if((code>=51&&code<=67)||(code>=80&&code<=82)){type="rain";glyph=""}
+ else if((code>=71&&code<=77)||code===85||code===86){type="snow";glyph="❄"}
+ else if(code>=95){type="storm";glyph=""}
+ bg.className="weather-bg "+type;
+ const count=type==="sunny"?13: type==="cloudy"||type==="fog"?10:24;
+ particles.innerHTML=Array.from({length:count},(_,i)=>`<span class="weather-particle" style="--x:${(i*37)%100}%;--size:${10+(i*7)%15}px;--opacity:${.25+((i*13)%55)/100};--duration:${7+(i*11)%12}s;--delay:-${(i*3)%17}s">${glyph}</span>`).join("");
+}
+function desc(c){if(c===0)return["Açık","☀️"];if([1,2].includes(c))return["Az bulutlu","🌤️"];if(c===3)return["Çok bulutlu","☁️"];if([45,48].includes(c))return["Sisli","🌫️"];if(c>=51&&c<=67)return["Çisenti / yağmur","🌧️"];if(c>=71&&c<=77||c===85||c===86)return["Kar yağışlı","❄️"];if(c>=80&&c<=82)return["Sağanak yağışlı","🌧️"];if(c>=95)return["Gök gürültülü","⛈️"];return["Parçalı bulutlu","🌥️"]}
+function dir(deg){return ["K","KD","D","GD","G","GB","B","KB"][Math.round(deg/45)%8]}
+function day(d,i){return i===0?"Bugün":new Date(d+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"long"})}
+const provinceSelect=document.getElementById("province"),districtSelect=document.getElementById("district");
+function fillProvinceList(){provinceSelect.innerHTML='';Object.keys(cities).sort((a,b)=>a.localeCompare(b,'tr')).forEach(city=>provinceSelect.add(new Option(city,city)));provinceSelect.value=selected in cities?selected:Object.keys(cities)[0];selected=provinceSelect.value;}
+function fillDistricts(city){districtSelect.innerHTML='<option value="">İlçe seç (isteğe bağlı)</option>';const items=districtCoords[city]||{};Object.keys(items).sort((a,b)=>a.localeCompare(b,'tr')).forEach(d=>districtSelect.add(new Option(d,d)));districtSelect.disabled=Object.keys(items).length===0;}
+async function loadLocationData(){
+  try{
+    const response=await fetch(DATA_URL,{cache:'force-cache'});if(!response.ok)throw new Error('Konum listesi alınamadı');
+    const rows=await response.json();
+    rows.forEach(item=>{cities[item.name]=[Number(item.latitude),Number(item.longitude)];districtCoords[item.name]={};(item.towns||[]).forEach(t=>{districtCoords[item.name][t.name]=[Number(t.latitude),Number(t.longitude)];});});
+    fillProvinceList();fillDistricts(selected);await load(selected);
+  }catch(err){console.error(err);document.getElementById('condition').textContent='İl ve ilçe listesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.';}
+}
+async function load(city,district=""){if(!cities[city])return;selected=city;selectedDistrict=district;let [lat,lon]=cities[city];if(district&&districtCoords[city]&&districtCoords[city][district]){[lat,lon]=districtCoords[city][district];}const place=district?district+", "+city:city;
+document.getElementById("location").textContent="⌖ "+place+", Türkiye";document.getElementById("cityline").textContent=place+", Türkiye";
+try{
+// MGM merkez/ilçe istasyonunu bulmayı dener. MGM servisi erişilemezse
+// hava tahmini Open-Meteo üzerinden devam eder; arayüz bozulmaz.
+let mgmCurrent=null;
+if(district){
+  try{
+    const q=`https://servis.mgm.gov.tr/web/merkezler?il=${encodeURIComponent(city)}&ilce=${encodeURIComponent(district)}`;
+    const mr=await fetch(q,{headers:{"Accept":"application/json, text/plain, */*"}});
+    if(mr.ok){const stations=await mr.json();const st=Array.isArray(stations)?stations[0]:null;
+      if(st){if(Number.isFinite(Number(st.enlem)))lat=Number(st.enlem);if(Number.isFinite(Number(st.boylam)))lon=Number(st.boylam);
+        const id=st.merkezId||st.sondurumIstNo;
+        if(id){const sr=await fetch(`https://servis.mgm.gov.tr/web/sondurumlar?merkezid=${encodeURIComponent(id)}`,{headers:{"Accept":"application/json, text/plain, */*"}});if(sr.ok){const rows=await sr.json();mgmCurrent=Array.isArray(rows)?rows[0]:null;}}
+      }
+    }
+  }catch(mgmError){console.warn("MGM servisi şu anda kullanılamadı:",mgmError);}
+}
+const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,surface_pressure&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FIstanbul&forecast_days=7`;const r=await fetch(u);if(!r.ok)throw Error();const d=await r.json(),c=d.current,D=d.daily,H=d.hourly,w=desc(c.weather_code);
+document.getElementById("pressure").textContent=Number.isFinite(c.pressure_msl)?Math.round(c.pressure_msl)+" hPa":"-- hPa";
+// Hava kalitesi ayrı servisten gelir; yanıt alınamazsa diğer hava durumu verileri çalışmayı sürdürür.
+try{const aqUrl=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,pm2_5,pm10&timezone=Europe%2FIstanbul`;const aqRes=await fetch(aqUrl);if(aqRes.ok){const aq=(await aqRes.json()).current||{};const aqi=aq.european_aqi;let level="Veri mevcut";if(Number.isFinite(aqi)){level=aqi<=20?"İyi":aqi<=40?"Makul":aqi<=60?"Orta":aqi<=80?"Kötü":aqi<=100?"Çok kötü":"Aşırı kötü";document.getElementById("airquality").textContent=Math.round(aqi)+" AQI";}else{document.getElementById("airquality").textContent="--";}document.getElementById("airnote").textContent=level+(Number.isFinite(aq.pm2_5)?" · PM2.5 "+Math.round(aq.pm2_5):"");}else{document.getElementById("airquality").textContent="--";document.getElementById("airnote").textContent="Veri alınamadı";}}catch(aqError){document.getElementById("airquality").textContent="--";document.getElementById("airnote").textContent="Veri alınamadı";}
+ // Arka planı yalnızca anlık koşula değil, seçili konumun şu anki saatlik tahminine bağla.
+ const currentHourIndex=Math.max(0,H.time.findIndex(t=>new Date(t).getTime()>=Date.now()));
+ const activeHourIndex=currentHourIndex<0?0:currentHourIndex;
+ setWeatherBackground(H.weather_code[activeHourIndex] ?? c.weather_code);
+ // Saat değiştiğinde, aynı tahmin verisi içinden yeni saatin hava olayını göster.
+ if(window.weatherBgClock) clearInterval(window.weatherBgClock);
+ window.weatherBgClock=setInterval(()=>{
+   const nowIndex=H.time.findIndex(t=>new Date(t).getTime()>=Date.now());
+   if(nowIndex>=0) setWeatherBackground(H.weather_code[nowIndex] ?? c.weather_code);
+ },60000);
+const liveTemp=mgmCurrent&&Number.isFinite(Number(mgmCurrent.sicaklik))&&Number(mgmCurrent.sicaklik)>-9000?Number(mgmCurrent.sicaklik):c.temperature_2m;
+const liveHumidity=mgmCurrent&&Number.isFinite(Number(mgmCurrent.nem))&&Number(mgmCurrent.nem)>=0?Number(mgmCurrent.nem):c.relative_humidity_2m;
+const liveWind=mgmCurrent&&Number.isFinite(Number(mgmCurrent.ruzgarHiz))&&Number(mgmCurrent.ruzgarHiz)>=0?Number(mgmCurrent.ruzgarHiz)*3.6:c.wind_speed_10m;
+document.getElementById("temp").textContent=Math.round(liveTemp)+"°C";document.getElementById("icon").textContent=w[1];document.getElementById("condition").textContent=w[0]+(mgmCurrent?" · MGM gözlemi":" · Tahmin verisi");document.getElementById("feels").textContent=Math.round(c.apparent_temperature)+"°";document.getElementById("humidity").textContent=Math.round(liveHumidity)+"%";document.getElementById("wind").textContent=Math.round(liveWind)+" km/sa";document.getElementById("winddir").textContent=dir(mgmCurrent&&Number.isFinite(Number(mgmCurrent.ruzgarYon))?Number(mgmCurrent.ruzgarYon):c.wind_direction_10m);document.getElementById("range").textContent=Math.round(D.temperature_2m_max[0])+"° / "+Math.round(D.temperature_2m_min[0])+"°";let rain=D.precipitation_probability_max[0]??0;document.getElementById("rain").textContent=rain+"%";document.getElementById("rainbar").style.width=rain+"%";
+let now=new Date();document.getElementById("updated").textContent="Saat "+now.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+let start=H.time.findIndex(t=>new Date(t)>=now);if(start<0)start=0;let indexes=[0,1,2,3].map((_,i)=>Math.min(start+i*3,H.time.length-1));document.getElementById("hours").innerHTML=indexes.map(i=>{let x=desc(H.weather_code[i]);return `<div class="hour">${new Date(H.time[i]).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}<div class="ico">${x[1]}</div>${x[0]}<b>${Math.round(H.temperature_2m[i])}°</b></div>`}).join("");
+document.getElementById("week").innerHTML=D.time.map((t,i)=>{let x=desc(D.weather_code[i]);return `<div class="weekrow"><div class="dayname">${day(t,i)}<small>${new Date(t+"T12:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"short"})}</small></div><div class="ico">${x[1]}</div><div class="temps">${Math.round(D.temperature_2m_max[i])}° / ${Math.round(D.temperature_2m_min[i])}°</div><div class="rain">${D.precipitation_probability_max[i]??0}%</div></div>`}).join("");
+}catch(e){document.getElementById("condition").textContent="Hava durumu verisi şu anda alınamadı. Biraz sonra tekrar dene.";}}
+provinceSelect.addEventListener("change",()=>{selected=provinceSelect.value;loadLocationData();});
+districtSelect.addEventListener("change",()=>load(provinceSelect.value,districtSelect.value));
+document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Enter"){let q=e.target.value.trim().toLocaleLowerCase("tr-TR");let found=Object.keys(cities).find(x=>x.toLocaleLowerCase("tr-TR")===q);if(found){provinceSelect.value=found;fillDistricts(found);load(found);e.target.value=""}else{e.target.setCustomValidity("Listede bu şehir bulunamadı.");e.target.reportValidity();e.target.setCustomValidity("")}}});
+loadLocationData();
+</script>
+</body></html>
